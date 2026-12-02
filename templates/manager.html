@@ -1,0 +1,385 @@
+<form class="flexcol" autocomplete="off">
+  <style>
+    #media-replacer-dialog .tabs {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #media-replacer-dialog .tabs .item {
+      flex: 1 1 auto;
+      width: auto;
+      white-space: nowrap;
+    }
+    #media-replacer-dialog .mr-badge {
+      display: inline-block;
+      min-width: 1.4em;
+      padding: 0 4px;
+      margin-left: 4px;
+      border-radius: 8px;
+      background: var(--color-primary, #ff6400);
+      color: #fff;
+      font-size: 10px;
+      line-height: 1.4em;
+      text-align: center;
+    }
+    #media-replacer-dialog .mr-count {
+      white-space: nowrap;
+    }
+    #media-replacer-dialog .mr-resource-types {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px 12px;
+    }
+    #media-replacer-dialog .mr-resource-types label {
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #media-replacer-dialog .mr-table-wrap {
+      max-height: 38vh;
+      overflow: auto;
+      border: 1px solid var(--color-border-dark, #444);
+    }
+    #media-replacer-dialog .mr-table-wrap table {
+      margin: 0;
+    }
+    #media-replacer-dialog .mr-table-wrap thead th {
+      position: sticky;
+      top: 0;
+      background: var(--color-cool-4, #23221d);
+      z-index: 1;
+    }
+  </style>
+  <div class="form-group">
+    <label>{{localize "MR.Dialog.ResourceTypes"}}</label>
+    <div class="form-fields mr-resource-types">
+      {{#each resourceTypes}}
+      <label class="checkbox">
+        <input type="checkbox" class="mr-type-check" value="{{this.id}}" checked>
+        <i class="fas {{this.icon}}"></i> {{this.label}}
+      </label>
+      {{/each}}
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>{{localize "MR.Dialog.ScanCompendiums"}}</label>
+    <div class="form-fields">
+      <input type="checkbox" id="mr-scan-compendiums">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>{{localize "MR.Dialog.AutoConvert"}}</label>
+    <div class="form-fields">
+      <input type="checkbox" id="mr-auto-convert">
+    </div>
+    <p class="hint">{{localize "MR.Dialog.AutoConvertHint"}}</p>
+  </div>
+
+  <div class="form-group">
+    <div class="flexrow" style="gap: 8px; align-items: center;">
+      <button type="button" id="mr-scan-all" class="btn-primary">
+        <i class="fas fa-bolt"></i> {{localize "MR.Dialog.BtnScanAll"}}
+      </button>
+      <span id="mr-status-all" class="note info" style="flex:1; margin:0;"></span>
+    </div>
+    <div id="mr-progress-all" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-top: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+  </div>
+
+  <!-- Tabs: manually controlled via _onRender; no data-group to avoid conflicts with ApplicationV2 tab system -->
+  <div class="tabs" style="margin: 8px 0;">
+    <button type="button" class="item active" data-tab="update">
+      <i class="fas fa-exchange-alt"></i> {{localize "MR.Dialog.TabUpdate"}} <span class="mr-badge" style="display:none;"></span>
+    </button>
+    <button type="button" class="item" data-tab="convert">
+      <i class="fas fa-file-export"></i> {{localize "MR.Dialog.TabConvert"}} <span class="mr-badge" style="display:none;"></span>
+    </button>
+    <button type="button" class="item" data-tab="fixpaths">
+      <i class="fas fa-wrench"></i> {{localize "MR.Dialog.TabFixPaths"}} <span class="mr-badge" style="display:none;"></span>
+    </button>
+    <button type="button" class="item" data-tab="oversized">
+      <i class="fas fa-compress-arrows-alt"></i> {{localize "MR.Dialog.TabOversized"}} <span class="mr-badge" style="display:none;"></span>
+    </button>
+    <button type="button" class="item" data-tab="problems">
+      <i class="fas fa-heartbeat"></i> {{localize "MR.Dialog.TabProblems"}} <span class="mr-badge" style="display:none;"></span>
+    </button>
+    <button type="button" class="item" data-tab="cleanup">
+      <i class="fas fa-trash-alt"></i> {{localize "MR.Dialog.TabCleanup"}} <span class="mr-badge" style="display:none;"></span>
+    </button>
+  </div>
+
+  <!-- Update Paths Tab -->
+  <div class="tab active" data-tab="update">
+    <div class="flexrow" style="gap: 8px; margin-bottom: 8px;">
+      <button type="button" id="mr-scan" class="btn-primary">
+        <i class="fas fa-search"></i> {{localize "MR.Dialog.BtnScanWebP"}}
+      </button>
+      <button type="button" id="mr-update" class="btn-secondary">
+        <i class="fas fa-exchange-alt"></i> {{localize "MR.Dialog.BtnUpdateSelected"}}
+      </button>
+    </div>
+
+    <div id="mr-status" class="note info" style="margin-bottom: 8px;">
+      {{localize "MR.Dialog.UpdateStatus"}}
+    </div>
+    <div id="mr-progress-update" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-bottom: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+
+    <div class="flexrow" style="gap: 8px; margin-bottom: 4px; align-items: center;">
+      <input type="text" id="mr-search-update" placeholder="{{localize 'MR.Dialog.SearchPlaceholder'}}" style="flex:1;">
+      <span id="mr-count-update" class="mr-count"></span>
+    </div>
+
+    <div class="flexrow" style="gap: 4px; margin-bottom: 4px;">
+      <button type="button" id="mr-select-all" class="btn-xs"><i class="fas fa-check-double"></i> {{localize "MR.Dialog.BtnAll"}}</button>
+      <button type="button" id="mr-select-none" class="btn-xs"><i class="fas fa-times"></i> {{localize "MR.Dialog.BtnNone"}}</button>
+    </div>
+
+    <div class="mr-table-wrap">
+      <table id="mr-results" style="font-size: 11px;">
+        <thead>
+          <tr>
+            <th style="width:30px;"></th>
+            <th style="width:100px;">{{localize "MR.Dialog.ColType"}}</th>
+            <th style="width:120px;">{{localize "MR.Dialog.ColDocument"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColCurrent"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColWebP"}}</th>
+            <th>{{localize "MR.Dialog.ColCurrentPath"}}</th>
+            <th>{{localize "MR.Dialog.ColToWebP"}}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Convert Tab -->
+  <div class="tab" data-tab="convert">
+    <div class="flexrow" style="gap: 8px; margin-bottom: 8px;">
+      <button type="button" id="mr-scan-missing" class="btn-primary">
+        <i class="fas fa-search"></i> {{localize "MR.Dialog.BtnScanMissing"}}
+      </button>
+      <button type="button" id="mr-convert-selected" class="btn-secondary">
+        <i class="fas fa-file-export"></i> {{localize "MR.Dialog.BtnConvertSelected"}}
+      </button>
+    </div>
+
+    <div id="mr-status-missing" class="note warning" style="margin-bottom: 8px;">
+      {{localize "MR.Dialog.ConvertStatus"}}
+    </div>
+    <div id="mr-progress-convert" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-bottom: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+
+    <div class="flexrow" style="gap: 8px; margin-bottom: 4px; align-items: center;">
+      <input type="text" id="mr-search-missing" placeholder="{{localize 'MR.Dialog.SearchPlaceholder'}}" style="flex:1;">
+      <span id="mr-count-missing" class="mr-count"></span>
+    </div>
+
+    <div class="flexrow" style="gap: 4px; margin-bottom: 4px;">
+      <button type="button" id="mr-select-all-missing" class="btn-xs"><i class="fas fa-check-double"></i> {{localize "MR.Dialog.BtnAll"}}</button>
+      <button type="button" id="mr-select-none-missing" class="btn-xs"><i class="fas fa-times"></i> {{localize "MR.Dialog.BtnNone"}}</button>
+    </div>
+
+    <div class="mr-table-wrap">
+      <table id="mr-results-missing" style="font-size: 11px;">
+        <thead>
+          <tr>
+            <th style="width:30px;"></th>
+            <th style="width:100px;">{{localize "MR.Dialog.ColType"}}</th>
+            <th style="width:120px;">{{localize "MR.Dialog.ColDocument"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColPreview"}}</th>
+            <th>{{localize "MR.Dialog.ColImageToConvert"}}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Fix Paths Tab -->
+  <div class="tab" data-tab="fixpaths">
+    <div class="flexrow" style="gap: 8px; margin-bottom: 8px;">
+      <button type="button" id="mr-scan-broken" class="btn-primary">
+        <i class="fas fa-search"></i> {{localize "MR.Dialog.BtnScanBroken"}}
+      </button>
+      <button type="button" id="mr-fix-selected" class="btn-secondary">
+        <i class="fas fa-wrench"></i> {{localize "MR.Dialog.BtnFixSelected"}}
+      </button>
+    </div>
+
+    <div id="mr-status-broken" class="note warning" style="margin-bottom: 8px;">
+      {{localize "MR.Dialog.FixStatus"}}
+    </div>
+    <div id="mr-progress-fix" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-bottom: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+
+    <div class="flexrow" style="gap: 8px; margin-bottom: 4px; align-items: center;">
+      <input type="text" id="mr-search-broken" placeholder="{{localize 'MR.Dialog.SearchPlaceholder'}}" style="flex:1;">
+      <span id="mr-count-broken" class="mr-count"></span>
+    </div>
+
+    <div class="flexrow" style="gap: 4px; margin-bottom: 4px;">
+      <button type="button" id="mr-select-all-broken" class="btn-xs"><i class="fas fa-check-double"></i> {{localize "MR.Dialog.BtnAll"}}</button>
+      <button type="button" id="mr-select-none-broken" class="btn-xs"><i class="fas fa-times"></i> {{localize "MR.Dialog.BtnNone"}}</button>
+    </div>
+
+    <div class="mr-table-wrap">
+      <table id="mr-results-broken" style="font-size: 11px;">
+        <thead>
+          <tr>
+            <th style="width:30px;"></th>
+            <th style="width:100px;">{{localize "MR.Dialog.ColType"}}</th>
+            <th style="width:120px;">{{localize "MR.Dialog.ColDocument"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColCurrent"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColFixed"}}</th>
+            <th>{{localize "MR.Dialog.ColCurrentPath"}}</th>
+            <th>{{localize "MR.Dialog.ColSuggestedFix"}}</th>
+            <th style="width:150px;">{{localize "MR.Dialog.ColIssue"}}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Oversized Images Tab -->
+  <div class="tab" data-tab="oversized">
+    <div class="flexrow" style="gap: 8px; margin-bottom: 8px;">
+      <button type="button" id="mr-scan-oversized" class="btn-primary">
+        <i class="fas fa-search"></i> {{localize "MR.Dialog.BtnScanOversized"}}
+      </button>
+      <button type="button" id="mr-resize-oversized" class="btn-secondary">
+        <i class="fas fa-compress-arrows-alt"></i> {{localize "MR.Dialog.BtnResizeSelected"}}
+      </button>
+    </div>
+
+    <div id="mr-status-oversized" class="note warning" style="margin-bottom: 8px;">
+      {{localize "MR.Dialog.OversizedStatus"}}
+    </div>
+    <div id="mr-progress-oversized" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-bottom: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+
+    <div class="flexrow" style="gap: 8px; margin-bottom: 4px; align-items: center;">
+      <input type="text" id="mr-search-oversized" placeholder="{{localize 'MR.Dialog.SearchPlaceholder'}}" style="flex:1;">
+      <span id="mr-count-oversized" class="mr-count"></span>
+    </div>
+
+    <div class="flexrow" style="gap: 4px; margin-bottom: 4px;">
+      <button type="button" id="mr-select-all-oversized" class="btn-xs"><i class="fas fa-check-double"></i> {{localize "MR.Dialog.BtnAll"}}</button>
+      <button type="button" id="mr-select-none-oversized" class="btn-xs"><i class="fas fa-times"></i> {{localize "MR.Dialog.BtnNone"}}</button>
+    </div>
+
+    <div class="mr-table-wrap">
+      <table id="mr-results-oversized" style="font-size: 11px;">
+        <thead>
+          <tr>
+            <th style="width:30px;"></th>
+            <th style="width:100px;">{{localize "MR.Dialog.ColType"}}</th>
+            <th style="width:120px;">{{localize "MR.Dialog.ColDocument"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColPreview"}}</th>
+            <th>{{localize "MR.Dialog.ColCurrentPath"}}</th>
+            <th style="width:90px;">{{localize "MR.Dialog.ColResolution"}}</th>
+            <th style="width:70px;">{{localize "MR.Dialog.ColMegapixels"}}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Health Check Tab -->
+  <div class="tab" data-tab="problems">
+    <div class="flexrow" style="gap: 8px; margin-bottom: 8px;">
+      <button type="button" id="mr-scan-problems" class="btn-primary">
+        <i class="fas fa-search"></i> {{localize "MR.Dialog.BtnScanProblems"}}
+      </button>
+    </div>
+
+    <div id="mr-status-problems" class="note warning" style="margin-bottom: 8px;">
+      {{localize "MR.Dialog.ProblemsStatus"}}
+    </div>
+    <div id="mr-progress-problems" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-bottom: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+
+    <div class="flexrow" style="gap: 8px; margin-bottom: 4px; align-items: center;">
+      <input type="text" id="mr-search-problems" placeholder="{{localize 'MR.Dialog.SearchPlaceholder'}}" style="flex:1;">
+      <span id="mr-count-problems" class="mr-count"></span>
+    </div>
+
+    <div class="mr-table-wrap">
+      <table id="mr-results-problems" style="font-size: 11px;">
+        <thead>
+          <tr>
+            <th style="width:100px;">{{localize "MR.Dialog.ColType"}}</th>
+            <th style="width:120px;">{{localize "MR.Dialog.ColDocument"}}</th>
+            <th style="width:60px;">{{localize "MR.Dialog.ColPreview"}}</th>
+            <th>{{localize "MR.Dialog.ColCurrentPath"}}</th>
+            <th style="width:130px;">{{localize "MR.Dialog.ColIssue"}}</th>
+            <th style="width:70px;">{{localize "MR.Dialog.ColSize"}}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Cleanup Originals Tab -->
+  <div class="tab" data-tab="cleanup">
+    <div class="flexrow" style="gap: 8px; margin-bottom: 8px;">
+      <button type="button" id="mr-scan-cleanup" class="btn-primary">
+        <i class="fas fa-search"></i> {{localize "MR.Dialog.BtnScanCleanup"}}
+      </button>
+      <button type="button" id="mr-export-cleanup" class="btn-secondary">
+        <i class="fas fa-download"></i> {{localize "MR.Dialog.BtnExportCleanup"}}
+      </button>
+    </div>
+
+    <div id="mr-status-cleanup" class="note warning" style="margin-bottom: 8px;">
+      {{localize "MR.Dialog.CleanupStatus"}}
+    </div>
+    <div id="mr-progress-cleanup" style="display: none; width: 100%; border: 1px solid var(--color-border-dark); height: 20px; background: rgba(0,0,0,0.2); border-radius: 3px; margin-bottom: 8px; position: relative;">
+      <div class="mr-bar" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.1s;"></div>
+      <div class="mr-label" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 12px; line-height: 20px; text-shadow: 1px 1px 2px black;">0%</div>
+    </div>
+
+    <div class="flexrow" style="gap: 8px; margin-bottom: 4px; align-items: center;">
+      <input type="text" id="mr-search-cleanup" placeholder="{{localize 'MR.Dialog.SearchPlaceholder'}}" style="flex:1;">
+      <span id="mr-count-cleanup" class="mr-count"></span>
+    </div>
+
+    <div class="flexrow" style="gap: 4px; margin-bottom: 4px;">
+      <button type="button" id="mr-select-all-cleanup" class="btn-xs"><i class="fas fa-check-double"></i> {{localize "MR.Dialog.BtnAll"}}</button>
+      <button type="button" id="mr-select-none-cleanup" class="btn-xs"><i class="fas fa-times"></i> {{localize "MR.Dialog.BtnNone"}}</button>
+    </div>
+
+    <div class="mr-table-wrap">
+      <table id="mr-results-cleanup" style="font-size: 11px;">
+        <thead>
+          <tr>
+            <th style="width:30px;"></th>
+            <th>{{localize "MR.Dialog.ColOriginal"}}</th>
+            <th>{{localize "MR.Dialog.ColWebP"}}</th>
+            <th style="width:110px;">{{localize "MR.Dialog.ColIssue"}}</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</form>

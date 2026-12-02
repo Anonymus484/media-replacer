@@ -1,0 +1,35 @@
+{
+  "id": "media-replacer",
+  "title": "Media Replacer",
+  "description": "Automatically serves WebP images when available instead of PNG/JPG for better performance.",
+  "version": "1.0.0",
+  "authors": [
+    {
+      "name": "Anonymus484",
+      "url": "https://github.com/Anonymus484"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
+    }
+  ],
+  "esmodules": [
+    "scripts/media-replacer.js"
+  ],
+  "url": "https://github.com/Anonymus484/media-replacer",
+  "manifest": "https://github.com/Anonymus484/media-replacer/releases/latest/download/module.json",
+  "license": "LICENSE",
+  "download": "https://github.com/Anonymus484/media-replacer/releases/download/v1.0.0/module.zip"
+}
